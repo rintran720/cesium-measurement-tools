@@ -1,0 +1,34 @@
+---
+description: TypeScript coding conventions
+globs: "**/*.ts"
+alwaysApply: false
+---
+
+# TypeScript Conventions
+
+## Types
+- Prefer explicit interfaces for public APIs and complex state
+- Use `Cesium.Cartesian3`, `Cesium.Viewer` etc. from `cesium` – avoid `any`
+- Export types when they are part of the public API
+
+## Imports
+- Use `import * as Cesium from "cesium"` for Cesium
+- Prefer relative imports for project files (`../hooks/useMeasurement`)
+
+## Error Handling
+```typescript
+// ❌ BAD
+try { await fetchData(); } catch (e) {}
+
+// ✅ GOOD
+try {
+  await fetchData();
+} catch (e) {
+  console.error("Failed to fetch", e);
+  throw e;
+}
+```
+
+## Utils
+- Keep utils pure: no side effects, no React
+- Single responsibility per file

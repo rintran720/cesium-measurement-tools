@@ -1,0 +1,36 @@
+---
+description: Core project standards and conventions
+alwaysApply: true
+---
+
+# Cesium Measure TS – Project Standards
+
+## Language
+
+- Use **English** for all code, comments, and documentation
+
+## Project Type
+
+- **Library**: Builds as a consumable lib (not an app). Entry: `src/index.ts`
+- **Stack**: React 19, Vite 7, TypeScript 5.9, Cesium, Resium
+
+## Structure
+
+- `src/components/` – React components (DistanceTool, AreaTool, etc.)
+- `src/hooks/` – Custom hooks (e.g. `useMeasurement`)
+- `src/utils/` – Pure helpers (e.g. `measureMath.ts`)
+
+## Naming
+
+- **Components**: PascalCase (`DistanceTool.tsx`)
+- **Hooks**: `use` prefix (`useMeasurement.ts`)
+- **Utils**: camelCase functions (`calculateTurfArea`)
+
+## Exports
+
+- Prefer named exports for components and hooks
+- Barrel exports via `src/index.ts` – keep public API minimal
+
+## Dependencies
+
+- `react`, `cesium`, `resium` are external in build – do not bundle them

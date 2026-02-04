@@ -1,0 +1,19 @@
+---
+description: Vite and build configuration
+globs: "vite.config.*"
+alwaysApply: false
+---
+
+# Vite Build
+
+## Library Mode
+- Entry: `src/index.ts`
+- Output: `dist/` (ESM + types via `vite-plugin-dts`)
+
+## Externals
+- `react`, `cesium`, `resium` must stay external – consumers provide them
+- Do not add these to `dependencies` if only used at build time
+
+## Plugins
+- `@vitejs/plugin-react` – React Fast Refresh
+- `vite-plugin-dts` – TypeScript declarations; `include: ["src"]`

@@ -1,0 +1,26 @@
+---
+description: React component and hook patterns
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# React Patterns
+
+## Components
+- Use functional components only
+- Prefer `React.FC<Props>` or explicit props typing
+- Extract reusable logic into custom hooks
+
+## Hooks
+- One hook per file; no duplicate exports
+- Use `useCallback` for handlers passed to effects
+- Use `useMemo` for expensive derived values (e.g. distance/area calculations)
+
+## Cesium/Resium
+- Use `CallbackProperty` for dynamic positions that depend on React state
+- Pass `viewer` as optional prop – handle `undefined` in hooks
+- Clean up `ScreenSpaceEventHandler` in effect return
+
+## Performance
+- Avoid creating objects/arrays in render; use `useMemo` when needed
+- Prefer `useCallback` for stable references passed to children or effects
