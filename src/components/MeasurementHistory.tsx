@@ -64,6 +64,7 @@ export const MeasurementHistory: React.FC = () => {
                 <PolygonGraphics
                   hierarchy={new Cesium.PolygonHierarchy(m.points)}
                   material={Cesium.Color.BLUE.withAlpha(0.2)} // FILL XANH DƯƠNG NHẠT
+                  perPositionHeight={true}
                   outline={true}
                   outlineColor={Cesium.Color.BLUE} // VIỀN XANH DƯƠNG
                   outlineWidth={2}
