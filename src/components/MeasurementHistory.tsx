@@ -15,7 +15,7 @@ export const MeasurementHistory: React.FC = () => {
   return (
     <>
       {history.map((m) => {
-        // Tính toán các nhãn đoạn cho Distance
+        // Calculate segment labels for Distance
         const segments = [];
         if (m.type === "DISTANCE") {
           for (let i = 0; i < m.points.length - 1; i++) {
@@ -39,7 +39,7 @@ export const MeasurementHistory: React.FC = () => {
           }
         }
 
-        // Vị trí nhãn tổng: Dùng Turf cho Area, điểm cuối cho Distance
+        // Total label position: Use Turf for Area, last point for Distance
         const labelPosition =
           m.type === "AREA"
             ? getPolygonInnerPoint(m.points)
@@ -52,7 +52,7 @@ export const MeasurementHistory: React.FC = () => {
                 <PolylineGraphics
                   positions={m.points}
                   width={2}
-                  material={Cesium.Color.YELLOW} // MÀU VÀNG CHO DISTANCE
+                  material={Cesium.Color.YELLOW}
                   depthFailMaterial={
                     new Cesium.PolylineDashMaterialProperty({
                       color: Cesium.Color.YELLOW.withAlpha(0.5),
@@ -63,16 +63,16 @@ export const MeasurementHistory: React.FC = () => {
               ) : (
                 <PolygonGraphics
                   hierarchy={new Cesium.PolygonHierarchy(m.points)}
-                  material={Cesium.Color.BLUE.withAlpha(0.2)} // FILL XANH DƯƠNG NHẠT
+                  material={Cesium.Color.BLUE.withAlpha(0.2)}
                   perPositionHeight={true}
                   outline={true}
-                  outlineColor={Cesium.Color.BLUE} // VIỀN XANH DƯƠNG
+                  outlineColor={Cesium.Color.BLUE}
                   outlineWidth={2}
                 />
               )}
             </Entity>
 
-            {/* Nhãn đoạn Distance - Màu vàng */}
+            {/* Distance segment label */}
             {m.type === "DISTANCE" &&
               segments.map((seg, idx) => (
                 <Entity key={`${m.id}-seg-${idx}`} position={seg.pos}>
@@ -89,7 +89,7 @@ export const MeasurementHistory: React.FC = () => {
                 </Entity>
               ))}
 
-            {/* Nhãn kết quả tổng - Căn giữa tuyệt đối */}
+            {/* Total result label */}
             <Entity position={labelPosition}>
               <LabelGraphics
                 text={m.result}

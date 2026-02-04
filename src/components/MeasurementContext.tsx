@@ -7,10 +7,10 @@ import React, {
 } from "react";
 import * as Cesium from "cesium";
 
-// Định nghĩa các loại phép đo
+// Define the types of measurements
 export type MeasurementMode = "NONE" | "DISTANCE" | "AREA" | "VOLUME";
 
-// Cấu trúc một phép đo đã hoàn thành
+// Structure of a finished measurement
 export interface FinishedMeasurement {
   id: string;
   type: MeasurementMode;
@@ -40,18 +40,18 @@ export const MeasurementProvider: React.FC<{ children: ReactNode }> = ({
   const [viewer, setViewer] = useState<Cesium.Viewer>();
   const [history, setHistory] = useState<FinishedMeasurement[]>([]);
 
-  // Thêm một kết quả đo vào lịch sử và tắt chế độ vẽ
+  // Add a measurement result to the history and turn off the drawing mode
   const addHistory = useCallback((item: FinishedMeasurement) => {
     setHistory((prev) => [...prev, item]);
-    setMode("NONE"); // Tắt tool ngay sau khi hoàn thành
+    setMode("NONE"); // Turn off the tool immediately after completion
   }, []);
 
-  // Xóa một mục cụ thể
+  // Delete a specific item
   const removeHistory = useCallback((id: string) => {
     setHistory((prev) => prev.filter((m) => m.id !== id));
   }, []);
 
-  // Xóa sạch toàn bộ
+  // Delete everything
   const resetAll = useCallback(() => {
     setHistory([]);
     setMode("NONE");

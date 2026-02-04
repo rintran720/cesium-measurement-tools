@@ -38,7 +38,7 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
       : activePoints;
   }, [activePoints, mousePosition, isDrawing]);
 
-  // Vị trí nhãn diện tích tạm thời
+  // Temporary label position for area
   const labelPos = useMemo(() => {
     if (displayPoints.length < 3) return undefined;
     return getPolygonInnerPoint(displayPoints);
@@ -57,8 +57,8 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
       <Entity>
         <PolygonGraphics
           hierarchy={hierarchy}
-          // GIẢI PHÁP: Bật perPositionHeight để Polygon lấy đúng độ cao Z của điểm pick được
-          // Điều này ngăn nó chìm xuống dưới 3D Tiles hoặc Globe
+          // Solution: Enable perPositionHeight to let Polygon get the correct Z height of the picked point
+          // This prevents it from sinking below 3D Tiles or Globe
           perPositionHeight={true}
           material={Cesium.Color.AQUA.withAlpha(0.3)}
           outline={true}

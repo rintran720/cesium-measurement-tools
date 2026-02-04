@@ -20,7 +20,7 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
         return;
       }
 
-      // Tính tổng khoảng cách bằng Turf
+      // Calculate total distance using Turf
       const totalDist = calculateTurfDistance(finalPoints);
 
       addHistory({
@@ -46,13 +46,13 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
     return new Cesium.CallbackProperty(() => displayPoints, false);
   }, [displayPoints]);
 
-  // Tính nhãn cho từng đoạn nhỏ
+  // Calculate segment labels
   const segments = useMemo(() => {
     const results = [];
     for (let i = 0; i < displayPoints.length - 1; i++) {
       const p1 = displayPoints[i];
       const p2 = displayPoints[i + 1];
-      const dist = Cesium.Cartesian3.distance(p1, p2); // Đoạn ngắn dùng Cartesian3 là đủ
+      const dist = Cesium.Cartesian3.distance(p1, p2);
       const mid = Cesium.Cartesian3.lerp(p1, p2, 0.5, new Cesium.Cartesian3());
       results.push({
         pos: mid,

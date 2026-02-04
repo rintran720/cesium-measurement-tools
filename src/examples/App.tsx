@@ -68,30 +68,30 @@ const ExamplePage = () => {
   const isTilesetLoaded = useRef(false);
 
   useEffect(() => {
-    // Khởi tạo Terrain (Async API mới)
+    // Initialize Terrain (Async API new)
     Cesium.CesiumTerrainProvider.fromIonAssetId(1).then(setTerrainProvider);
   }, []);
 
   const handleViewerReady = async (element: any) => {
-    // Chỉ chạy logic khởi tạo một lần duy nhất
+    // Only run initialization logic once
     if (!element || !element.cesiumElement || isTilesetLoaded.current) return;
 
     const viewer = element.cesiumElement;
     setViewer(viewer);
 
-    // Bật kiểm tra độ sâu để các điểm đo bám đúng bề mặt 3D
+    // Enable depth test to ensure measurement points stick to the 3D surface
     viewer.scene.globe.depthTestAgainstTerrain = true;
 
     try {
-      // FIX: Trong Cesium mới, fromIonAssetId trả về một Promise của Tileset ĐÃ SẴN SÀNG
-      // Bạn không cần dùng readyPromise nữa.
+      // FIX: In Cesium new, fromIonAssetId returns a Promise of a ready Tileset
+      // You don't need to use readyPromise anymore.
       const tileset = await Cesium.Cesium3DTileset.fromUrl(
         "https://data.map.gov.hk/api/3d-data/3dtiles/f2/tileset.json?key=3967f8f365694e0798af3e7678509421"
       );
 
       viewer.scene.primitives.add(tileset);
 
-      // Zoom trực tiếp vì tileset lúc này đã sẵn sàng
+      // Zoom directly because the tileset is now ready
       viewer.zoomTo(tileset);
 
       isTilesetLoaded.current = true;

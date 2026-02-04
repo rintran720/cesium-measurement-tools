@@ -78,7 +78,7 @@ export const useMeasurement = (
     }, Cesium.ScreenSpaceEventType.LEFT_UP);
 
     handler.setInputAction(() => {
-      // Khi chuột phải, gửi mảng điểm hiện tại vào onFinish
+      // When right click, send the current points array to onFinish
       if (onFinish) onFinish(stateRef.current.activePoints);
       reset();
     }, Cesium.ScreenSpaceEventType.RIGHT_CLICK);
