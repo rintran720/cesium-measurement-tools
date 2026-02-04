@@ -8,7 +8,12 @@ import React, {
 import * as Cesium from "cesium";
 
 // Define the types of measurements
-export type MeasurementMode = "NONE" | "DISTANCE" | "AREA" | "VOLUME";
+export type MeasurementMode =
+  | "NONE"
+  | "DISTANCE"
+  | "AREA"
+  | "VOLUME"
+  | "HEIGHT";
 
 // Structure of a finished measurement
 export interface FinishedMeasurement {

@@ -58,10 +58,55 @@ export const getPolygonInnerPoint = (
 
   const [lng, lat] = centerFeature.geometry.coordinates;
 
+  const averageHeight =
+    points.reduce(
+      (sum, p) => sum + Cesium.Cartographic.fromCartesian(p).height,
+      0
+    ) / points.length;
+
   // Return Cartesian3 with the height of the first point to prevent the label from sinking
-  return Cesium.Cartesian3.fromDegrees(
-    lng,
-    lat,
-    Cesium.Cartographic.fromCartesian(points[0]).height
+  return Cesium.Cartesian3.fromDegrees(lng, lat, averageHeight);
+};
+
+export const calculateHeightData = (
+  p1: Cesium.Cartesian3,
+  p2: Cesium.Cartesian3
+) => {
+  const c1 = Cesium.Cartographic.fromCartesian(p1);
+  const c2 = Cesium.Cartographic.fromCartesian(p2);
+
+  // High point and floor point
+  const highCarto = c1.height > c2.height ? c1 : c2;
+  const floorCarto = c1.height < c2.height ? c1 : c2;
+
+  const highPoint = Cesium.Cartesian3.fromRadians(
+    highCarto.longitude,
+    highCarto.latitude,
+    highCarto.height
   );
+  const floorPoint = Cesium.Cartesian3.fromRadians(
+    floorCarto.longitude,
+    floorCarto.latitude,
+    floorCarto.height
+  );
+
+  // Projected point: The projection of the high point onto the plane containing the floor point
+  const projectedPoint = Cesium.Cartesian3.fromRadians(
+    highCarto.longitude,
+    highCarto.latitude,
+    floorCarto.height
+  );
+
+  const height = highCarto.height - floorCarto.height;
+
+  // Calculate the slope at the floor point
+  const horizontalDistance = Cesium.Cartesian3.distance(
+    floorPoint,
+    projectedPoint
+  );
+  const slopeDeg = Cesium.Math.toDegrees(
+    Math.atan2(height, horizontalDistance)
+  );
+
+  return { highPoint, floorPoint, projectedPoint, height, slopeDeg };
 };

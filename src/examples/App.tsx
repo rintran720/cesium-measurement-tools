@@ -46,6 +46,9 @@ const Toolbar = () => {
       <button style={btnStyle("AREA")} onClick={() => setMode("AREA")}>
         📐 Area
       </button>
+      <button style={btnStyle("HEIGHT")} onClick={() => setMode("HEIGHT")}>
+        📏 Height
+      </button>
       <button
         style={{
           ...btnStyle("NONE"),

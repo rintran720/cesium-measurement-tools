@@ -1,16 +1,17 @@
 import React, { useMemo } from "react";
-import { Entity, PolylineGraphics, LabelGraphics } from "resium";
+import { Entity, PolylineGraphics, LabelGraphics, PointGraphics } from "resium";
 import * as Cesium from "cesium";
 import { useMeasurement } from "../hooks/useMeasurement";
 import { useMeasurementContext } from "./MeasurementContext";
-import { MeasurementAnchors } from "./MeasurementAnchors";
 import { HoverMarker } from "./HoverMarker";
 import { calculateTurfDistance } from "../utils/measureMath";
+import { MEASUREMENT_CONFIG } from "../common/constants/measure";
 
 export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
   viewer,
 }) => {
   const { addHistory, setMode } = useMeasurementContext();
+  const config = MEASUREMENT_CONFIG.DISTANCE;
 
   const { activePoints, mousePosition, isDrawing } = useMeasurement(
     viewer,
@@ -19,10 +20,7 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
         setMode("NONE");
         return;
       }
-
-      // Calculate total distance using Turf
       const totalDist = calculateTurfDistance(finalPoints);
-
       addHistory({
         id: Date.now().toString(),
         type: "DISTANCE",
@@ -42,58 +40,90 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
       : activePoints;
   }, [activePoints, mousePosition, isDrawing]);
 
-  const polylinePositions = useMemo(() => {
-    return new Cesium.CallbackProperty(() => displayPoints, false);
-  }, [displayPoints]);
-
-  // Calculate segment labels
+  // --- CALCULATE THE LABELS FOR EACH SEGMENT ---
   const segments = useMemo(() => {
-    const results = [];
+    const lines = [];
     for (let i = 0; i < displayPoints.length - 1; i++) {
       const p1 = displayPoints[i];
       const p2 = displayPoints[i + 1];
+
+      // Calculate the middle point to place the label
+      const midPoint = Cesium.Cartesian3.lerp(
+        p1,
+        p2,
+        0.5,
+        new Cesium.Cartesian3()
+      );
+
+      // Calculate the distance between the two points (using Cartesian3.distance for realtime short segments)
       const dist = Cesium.Cartesian3.distance(p1, p2);
-      const mid = Cesium.Cartesian3.lerp(p1, p2, 0.5, new Cesium.Cartesian3());
-      results.push({
-        pos: mid,
-        txt:
+
+      lines.push({
+        position: midPoint,
+        text:
           dist > 1000
             ? `${(dist / 1000).toFixed(2)} km`
             : `${dist.toFixed(2)} m`,
       });
     }
-    return results;
+    return lines;
   }, [displayPoints]);
 
   return (
     <>
-      <HoverMarker position={mousePosition} />
+      <HoverMarker position={mousePosition} type="DISTANCE" />
+
+      {/* 1. Display the line connecting the points */}
       <Entity>
         <PolylineGraphics
-          positions={polylinePositions}
-          width={4}
-          material={Cesium.Color.CHARTREUSE}
-          depthFailMaterial={
-            new Cesium.PolylineDashMaterialProperty({
-              color: Cesium.Color.CHARTREUSE.withAlpha(0.5),
-              dashLength: 16,
-            })
-          }
+          positions={new Cesium.CallbackProperty(() => displayPoints, false)}
+          width={config.width}
+          material={config.color}
+          depthFailMaterial={config.depthFailMaterial}
         />
       </Entity>
-      {segments.map((s, i) => (
-        <Entity key={i} position={s.pos}>
+
+      {/* 2. Display the point at each clicked vertex */}
+      {activePoints.map((p, index) => (
+        <Entity key={`anchor-${index}`} position={p}>
+          <PointGraphics
+            pixelSize={8}
+            color={config.color}
+            outlineWidth={2}
+            disableDepthTestDistance={Number.POSITIVE_INFINITY}
+          />
+        </Entity>
+      ))}
+
+      {/* 3. Display the label for each segment */}
+      {segments.map((seg, index) => (
+        <Entity key={`seg-label-${index}`} position={seg.position}>
           <LabelGraphics
-            text={s.txt}
-            font="12px sans-serif"
+            text={seg.text}
+            font="10pt sans-serif"
+            fillColor={config.labelColor}
             showBackground
+            backgroundColor={config.labelBackgroundColor}
             horizontalOrigin={Cesium.HorizontalOrigin.CENTER}
             verticalOrigin={Cesium.VerticalOrigin.CENTER}
             disableDepthTestDistance={Number.POSITIVE_INFINITY}
           />
         </Entity>
       ))}
-      <MeasurementAnchors points={activePoints} />
+
+      {/* 4. Display the total distance label at the mouse position (when drawing) */}
+      {isDrawing && mousePosition && activePoints.length > 0 && (
+        <Entity position={mousePosition}>
+          <LabelGraphics
+            text={calculateTurfDistance(displayPoints).toFixed(2) + " m"}
+            font={config.labelFont}
+            showBackground
+            backgroundColor={config.labelBackgroundColor}
+            pixelOffset={new Cesium.Cartesian2(0, -20)}
+            disableDepthTestDistance={Number.POSITIVE_INFINITY}
+          />
+        </Entity>
+      )}
     </>
   );
 };

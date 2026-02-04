@@ -1,11 +1,17 @@
 import React, { useMemo } from "react";
-import { Entity, PolygonGraphics, LabelGraphics } from "resium";
+import {
+  Entity,
+  PolygonGraphics,
+  LabelGraphics,
+  PolylineGraphics,
+} from "resium";
 import * as Cesium from "cesium";
 import { useMeasurement } from "../hooks/useMeasurement";
 import { useMeasurementContext } from "./MeasurementContext";
 import { MeasurementAnchors } from "./MeasurementAnchors";
 import { HoverMarker } from "./HoverMarker";
 import { calculateTurfArea, getPolygonInnerPoint } from "../utils/measureMath";
+import { MEASUREMENT_CONFIG } from "../common/constants/measure";
 
 export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
   const { addHistory, setMode } = useMeasurementContext();
@@ -51,30 +57,47 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
     }, false);
   }, [displayPoints]);
 
+  const config = MEASUREMENT_CONFIG.AREA;
+
+  const areaText = useMemo(() => {
+    const area = calculateTurfArea(displayPoints);
+    return area > 1000000
+      ? `${(area / 1000000).toFixed(2)} km²`
+      : `${area.toFixed(2)} m²`;
+  }, [displayPoints]);
+
   return (
     <>
-      <HoverMarker position={mousePosition} />
+      <HoverMarker position={mousePosition} type="AREA" />
+      {/* 1. Display the area polygon */}
       <Entity>
         <PolygonGraphics
           hierarchy={hierarchy}
-          // Solution: Enable perPositionHeight to let Polygon get the correct Z height of the picked point
-          // This prevents it from sinking below 3D Tiles or Globe
           perPositionHeight={true}
-          material={Cesium.Color.AQUA.withAlpha(0.3)}
-          outline={true}
-          outlineColor={Cesium.Color.AQUA}
-          outlineWidth={2}
+          material={config.color.withAlpha(0.3)}
+          outline={false}
         />
       </Entity>
 
+      {/* 2. Display the area outline */}
+      <Entity>
+        <PolylineGraphics
+          positions={new Cesium.CallbackProperty(() => displayPoints, false)}
+          width={config.width}
+          material={config.color}
+          depthFailMaterial={config.depthFailMaterial}
+        />
+      </Entity>
+
+      {/* 3. Display the area label */}
       {labelPos && (
         <Entity position={labelPos}>
           <LabelGraphics
-            text={calculateTurfArea(displayPoints).toFixed(2) + " m²"}
-            font="bold 12pt sans-serif"
-            fillColor={Cesium.Color.WHITE}
+            text={areaText}
+            font={config.labelFont}
+            fillColor={config.labelColor}
             showBackground
-            backgroundColor={Cesium.Color.BLUE.withAlpha(0.7)}
+            backgroundColor={config.labelBackgroundColor}
             horizontalOrigin={Cesium.HorizontalOrigin.CENTER}
             verticalOrigin={Cesium.VerticalOrigin.CENTER}
             disableDepthTestDistance={Number.POSITIVE_INFINITY}

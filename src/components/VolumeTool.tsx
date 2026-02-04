@@ -5,6 +5,7 @@ import { useMeasurement } from "../hooks/useMeasurement";
 import { useMeasurementContext } from "./MeasurementContext";
 import { calculateVolume } from "../utils/terrainUtils";
 import { MeasurementAnchors } from "./MeasurementAnchors";
+import { MEASUREMENT_CONFIG } from "../common/constants/measure";
 
 export const VolumeTool: React.FC<{ viewer: Cesium.Viewer }> = ({ viewer }) => {
   const { addHistory } = useMeasurementContext();
@@ -42,12 +43,14 @@ export const VolumeTool: React.FC<{ viewer: Cesium.Viewer }> = ({ viewer }) => {
     }, false);
   }, [activePoints, mousePosition, isDrawing]);
 
+  const config = MEASUREMENT_CONFIG.VOLUME;
+
   return (
     <>
       <Entity>
         <PolygonGraphics
           hierarchy={hierarchy}
-          material={Cesium.Color.GOLD.withAlpha(0.4)}
+          material={config.color.withAlpha(0.4)}
         />
       </Entity>
       <MeasurementAnchors points={activePoints} />

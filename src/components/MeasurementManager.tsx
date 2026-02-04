@@ -4,6 +4,7 @@ import { DistanceTool } from "./DistanceTool";
 import { AreaTool } from "./AreaTool";
 import { VolumeTool } from "./VolumeTool";
 import { MeasurementHistory } from "./MeasurementHistory";
+import { HeightTool } from "./HeightTool";
 
 /**
  * Manage the display of measurement tools and history
@@ -23,6 +24,7 @@ export const MeasurementManager: React.FC = () => {
       {mode === "DISTANCE" && <DistanceTool viewer={viewer} />}
       {mode === "AREA" && <AreaTool viewer={viewer} />}
       {mode === "VOLUME" && <VolumeTool viewer={viewer} />}
+      {mode === "HEIGHT" && <HeightTool viewer={viewer} />}
     </>
   );
 };
