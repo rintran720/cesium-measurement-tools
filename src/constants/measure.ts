@@ -1,5 +1,14 @@
 import * as Cesium from "cesium";
 
+/** Max vertices per mesh - higher allows denser grids with chunked processing */
+export const MAX_VERTICES = 150000;
+
+/** Batch size for clampToHeightMostDetailed - smaller = more yields, less blocking */
+export const CLAMP_BATCH_SIZE = 800;
+
+/** Rows to process per chunk in grid generation - yields between chunks */
+export const GRID_CHUNK_ROWS = 15;
+
 const DEFAULT_DASH_LENGTH = 8;
 const DEFAULT_WIDTH = 2;
 const DEFAULT_POINT_SIZE = 8;

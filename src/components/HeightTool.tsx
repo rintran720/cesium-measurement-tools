@@ -4,7 +4,8 @@ import * as Cesium from "cesium";
 import { useMeasurement } from "../hooks/useMeasurement";
 import { useMeasurementContext } from "./MeasurementContext";
 import { calculateHeightData } from "../utils/measureMath";
-import { MEASUREMENT_CONFIG } from "../common/constants/measure";
+import { generateMeasurementId } from "../utils/measurementId";
+import { MEASUREMENT_CONFIG } from "../constants/measure";
 import { HoverMarker } from "./HoverMarker";
 
 export const HeightTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
@@ -20,7 +21,7 @@ export const HeightTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
     if (activePoints.length === 2) {
       const data = calculateHeightData(activePoints[0], activePoints[1]);
       addHistory({
-        id: Date.now().toString(),
+        id: generateMeasurementId(),
         type: "HEIGHT",
         points: [...activePoints],
         result: `H: ${data.height.toFixed(2)}m, S: ${data.slopeDeg.toFixed(
@@ -45,7 +46,14 @@ export const HeightTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
   return (
     <>
       {/* Move outside to always show when hovering, use config color for consistency */}
-      <HoverMarker position={mousePosition} type="HEIGHT" />
+      <HoverMarker
+        position={mousePosition}
+        pointConfig={{
+          pixelSize: config.pointSize,
+          color: config.color,
+          outlineWidth: config.pointOutlineWidth,
+        }}
+      />
 
       {geo && (
         <>

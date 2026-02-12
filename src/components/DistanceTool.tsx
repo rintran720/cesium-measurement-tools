@@ -5,7 +5,8 @@ import { useMeasurement } from "../hooks/useMeasurement";
 import { useMeasurementContext } from "./MeasurementContext";
 import { HoverMarker } from "./HoverMarker";
 import { calculateTurfDistance } from "../utils/measureMath";
-import { MEASUREMENT_CONFIG } from "../common/constants/measure";
+import { generateMeasurementId } from "../utils/measurementId";
+import { MEASUREMENT_CONFIG } from "../constants/measure";
 
 export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
   viewer,
@@ -22,7 +23,7 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
       }
       const totalDist = calculateTurfDistance(finalPoints);
       addHistory({
-        id: Date.now().toString(),
+        id: generateMeasurementId(),
         type: "DISTANCE",
         points: [...finalPoints],
         result:
@@ -31,7 +32,7 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
             : `${totalDist.toFixed(2)} m`,
       });
       setMode("NONE");
-    }
+    },
   );
 
   const displayPoints = useMemo(() => {
@@ -52,7 +53,7 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
         p1,
         p2,
         0.5,
-        new Cesium.Cartesian3()
+        new Cesium.Cartesian3(),
       );
 
       // Calculate the distance between the two points (using Cartesian3.distance for realtime short segments)
@@ -71,7 +72,14 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
 
   return (
     <>
-      <HoverMarker position={mousePosition} type="DISTANCE" />
+      <HoverMarker
+        position={mousePosition}
+        pointConfig={{
+          pixelSize: config.pointSize,
+          color: config.color,
+          outlineWidth: config.pointOutlineWidth,
+        }}
+      />
 
       {/* 1. Display the line connecting the points */}
       <Entity>
@@ -110,20 +118,6 @@ export const DistanceTool: React.FC<{ viewer?: Cesium.Viewer }> = ({
           />
         </Entity>
       ))}
-
-      {/* 4. Display the total distance label at the mouse position (when drawing) */}
-      {isDrawing && mousePosition && activePoints.length > 0 && (
-        <Entity position={mousePosition}>
-          <LabelGraphics
-            text={calculateTurfDistance(displayPoints).toFixed(2) + " m"}
-            font={config.labelFont}
-            showBackground
-            backgroundColor={config.labelBackgroundColor}
-            pixelOffset={new Cesium.Cartesian2(0, -20)}
-            disableDepthTestDistance={Number.POSITIVE_INFINITY}
-          />
-        </Entity>
-      )}
     </>
   );
 };

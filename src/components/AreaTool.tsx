@@ -4,14 +4,15 @@ import {
   PolygonGraphics,
   LabelGraphics,
   PolylineGraphics,
+  PointGraphics,
 } from "resium";
 import * as Cesium from "cesium";
 import { useMeasurement } from "../hooks/useMeasurement";
 import { useMeasurementContext } from "./MeasurementContext";
-import { MeasurementAnchors } from "./MeasurementAnchors";
 import { HoverMarker } from "./HoverMarker";
 import { calculateTurfArea, getPolygonInnerPoint } from "../utils/measureMath";
-import { MEASUREMENT_CONFIG } from "../common/constants/measure";
+import { generateMeasurementId } from "../utils/measurementId";
+import { MEASUREMENT_CONFIG } from "../constants/measure";
 
 export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
   const { addHistory, setMode } = useMeasurementContext();
@@ -26,7 +27,7 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
 
       const area = calculateTurfArea(finalPoints);
       addHistory({
-        id: Date.now().toString(),
+        id: generateMeasurementId(),
         type: "AREA",
         points: [...finalPoints],
         result:
@@ -35,7 +36,7 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
             : `${area.toFixed(2)} m²`,
       });
       setMode("NONE");
-    }
+    },
   );
 
   const displayPoints = useMemo(() => {
@@ -68,7 +69,14 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
 
   return (
     <>
-      <HoverMarker position={mousePosition} type="AREA" />
+      <HoverMarker
+        position={mousePosition}
+        pointConfig={{
+          pixelSize: config.pointSize,
+          color: config.color,
+          outlineWidth: config.pointOutlineWidth,
+        }}
+      />
       {/* 1. Display the area polygon */}
       <Entity>
         <PolygonGraphics
@@ -104,7 +112,19 @@ export const AreaTool: React.FC<{ viewer?: Cesium.Viewer }> = ({ viewer }) => {
           />
         </Entity>
       )}
-      <MeasurementAnchors points={activePoints} />
+
+      {/* 4. Anchor points */}
+      {displayPoints.map((p, i) => (
+        <Entity key={`pt-${i}`} position={p}>
+          <PointGraphics
+            pixelSize={config.pointSize}
+            color={config.color}
+            outlineWidth={config.pointOutlineWidth}
+            disableDepthTestDistance={Number.POSITIVE_INFINITY}
+          />
+        </Entity>
+      ))}
+      {/* <MeasurementAnchors points={activePoints} /> */}
     </>
   );
 };

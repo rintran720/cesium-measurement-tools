@@ -5,9 +5,17 @@ alwaysApply: true
 
 # Cesium Measure TS – Project Standards
 
-## Language
+## Language (English only)
 
-- Use **English** for all code, comments, and documentation
+All source code and project artifacts must use **English only**:
+
+- **Identifiers**: Variable names, function names, types, constants, file/folder names (e.g. `getElevationAtPoint`, not `layCaoDoTaiDiem`)
+- **Comments**: Inline comments, block comments, TODO/FIXME (e.g. `// Compute area in square meters`)
+- **Strings in code**: User-facing messages, log messages, error messages, test descriptions (e.g. `"Invalid measurement"`)
+- **Documentation**: README, JSDoc/TSDoc, doc comments, API docs
+- **Git**: Commit messages and branch names in English
+
+Do not use Vietnamese or other languages in source files. Keep communication with users (e.g. in issues or PRs) in whatever language is appropriate; this rule applies only to the codebase itself.
 
 ## Project Type
 

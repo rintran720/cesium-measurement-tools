@@ -7,24 +7,36 @@ import {
   PointGraphics,
 } from "resium";
 import * as Cesium from "cesium";
-import { useMeasurementContext } from "./MeasurementContext";
+import {
+  useMeasurementContext,
+  type FinishedMeasurement,
+} from "./MeasurementContext";
 import {
   calculateHeightData,
   getPolygonInnerPoint,
 } from "../utils/measureMath";
-import { MEASUREMENT_CONFIG } from "../common/constants/measure";
+import { MEASUREMENT_CONFIG } from "../constants/measure";
+import { VolumeMesh } from "./VolumeMesh";
+import { VolumePointCloud } from "./VolumePointCloud";
+import { VolumeTile } from "./VolumeTile";
 
-export const MeasurementHistory: React.FC = () => {
-  const { history } = useMeasurementContext();
+interface MeasurementHistoryProps {
+  viewer: Cesium.Viewer;
+}
+
+export const MeasurementHistory: React.FC<MeasurementHistoryProps> = ({
+  viewer,
+}) => {
+  const { history, previewingVolumeId } = useMeasurementContext();
 
   // --- 1. Render the height tool ---
-  const renderHeight = (m: any) => {
+  const renderHeight = (m: FinishedMeasurement) => {
     const data = calculateHeightData(m.points[0], m.points[1]);
     const midHeightPoint = Cesium.Cartesian3.lerp(
       data.highPoint,
       data.projectedPoint,
       0.5,
-      new Cesium.Cartesian3()
+      new Cesium.Cartesian3(),
     );
     const config = MEASUREMENT_CONFIG.HEIGHT;
 
@@ -69,7 +81,7 @@ export const MeasurementHistory: React.FC = () => {
           />
         </Entity>
 
-        {/* VẼ CÁC ĐIỂM NÚT */}
+        {/* Draw vertex points */}
         {m.points.map((p: Cesium.Cartesian3, idx: number) => (
           <Entity key={`${m.id}-pt-${idx}`} position={p}>
             <PointGraphics
@@ -85,21 +97,23 @@ export const MeasurementHistory: React.FC = () => {
   };
 
   // --- 2. Render the distance tool ---
-  const renderDistance = (m: any) => {
+  const renderDistance = (m: FinishedMeasurement) => {
     const config = MEASUREMENT_CONFIG.DISTANCE;
-    const segments = [];
+    const segments: { pos: Cesium.Cartesian3; txt: string }[] = [];
     for (let i = 0; i < m.points.length - 1; i++) {
       const mid = Cesium.Cartesian3.lerp(
         m.points[i],
         m.points[i + 1],
         0.5,
-        new Cesium.Cartesian3()
+        new Cesium.Cartesian3(),
       );
       const dist = Cesium.Cartesian3.distance(m.points[i], m.points[i + 1]);
       segments.push({
         pos: mid,
         txt:
-          dist > 1000 ? `${(dist / 1000).toFixed(2)}km` : `${dist.toFixed(2)}m`,
+          dist > 1000
+            ? `${(dist / 1000).toFixed(2)}km`
+            : `${dist.toFixed(2)}m`,
       });
     }
 
@@ -113,7 +127,7 @@ export const MeasurementHistory: React.FC = () => {
             depthFailMaterial={config.depthFailMaterial}
           />
         </Entity>
-        {segments.map((seg, idx) => (
+        {segments.map((seg: { pos: Cesium.Cartesian3; txt: string }, idx: number) => (
           <Entity key={`${m.id}-seg-${idx}`} position={seg.pos}>
             <LabelGraphics
               text={seg.txt}
@@ -125,20 +139,8 @@ export const MeasurementHistory: React.FC = () => {
             />
           </Entity>
         ))}
-        <Entity position={m.points[m.points.length - 1]}>
-          <LabelGraphics
-            text={m.result}
-            font={config.labelFont}
-            fillColor={config.labelColor}
-            showBackground
-            backgroundColor={config.labelBackgroundColor}
-            horizontalOrigin={Cesium.HorizontalOrigin.CENTER}
-            pixelOffset={new Cesium.Cartesian2(0, -20)}
-            disableDepthTestDistance={Number.POSITIVE_INFINITY}
-          />
-        </Entity>
 
-        {/* VẼ CÁC ĐIỂM NÚT */}
+        {/* Draw vertex points */}
         {m.points.map((p: Cesium.Cartesian3, idx: number) => (
           <Entity key={`${m.id}-pt-${idx}`} position={p}>
             <PointGraphics
@@ -154,7 +156,7 @@ export const MeasurementHistory: React.FC = () => {
   };
 
   // --- 3. Render the area tool ---
-  const renderArea = (m: any) => {
+  const renderArea = (m: FinishedMeasurement) => {
     const config = MEASUREMENT_CONFIG.AREA;
     const labelPos = getPolygonInnerPoint(m.points);
 
@@ -184,7 +186,7 @@ export const MeasurementHistory: React.FC = () => {
         </Entity>
 
         {/* 3. Display the area points */}
-        {m.points.map((p: any, idx: number) => (
+        {m.points.map((p: Cesium.Cartesian3, idx: number) => (
           <Entity key={`${m.id}-pt-${idx}`} position={p}>
             <PointGraphics
               pixelSize={8}
@@ -212,6 +214,108 @@ export const MeasurementHistory: React.FC = () => {
     );
   };
 
+  // --- 4. Render volume ---
+  const renderVolume = (m: FinishedMeasurement) => {
+    const config = MEASUREMENT_CONFIG.VOLUME;
+
+    let centerPos = getPolygonInnerPoint(m.points);
+    if (m.points.length > 0) {
+      const cartographics = m.points.map((p: Cesium.Cartesian3) =>
+        Cesium.Cartographic.fromCartesian(p),
+      );
+      const heights = cartographics.map((c: Cesium.Cartographic) => c.height);
+      const minH = Math.min(...heights);
+      const maxH = Math.max(...heights);
+      let avgH = (minH + maxH) / 2;
+      if (m.renderConfig?.zOffset) avgH += m.renderConfig.zOffset;
+      const centerCart = Cesium.Cartographic.fromCartesian(centerPos);
+      centerPos = Cesium.Cartesian3.fromRadians(
+        centerCart.longitude,
+        centerCart.latitude,
+        avgH,
+      );
+    }
+
+    return (
+      <React.Fragment key={m.id}>
+        {/* Semi-transparent polygon background layer */}
+        <Entity>
+          <PolygonGraphics
+            hierarchy={new Cesium.PolygonHierarchy(m.points)}
+            material={config.color.withAlpha(0.1)}
+            perPositionHeight={true}
+            outline={true}
+            outlineColor={config.color}
+            outlineWidth={config.width}
+          />
+        </Entity>
+
+        {/* Render Volume visualization: skip only when this volume is being previewed in panel (panel shows mesh/pointcloud/tile) */}
+        {m.renderConfig &&
+          viewer &&
+          m.id !== previewingVolumeId &&
+          (() => {
+            const mode = m.renderConfig.renderMode ?? "mesh";
+            const cfg = {
+              ...m.renderConfig,
+              gridDensity: m.renderConfig.gridDensity ?? 0.5,
+            };
+            if (mode === "tile") {
+              return (
+                <VolumeTile viewer={viewer} points={m.points} config={cfg} />
+              );
+            }
+            if (mode === "pointcloud") {
+              return (
+                <VolumePointCloud
+                  viewer={viewer}
+                  points={m.points}
+                  config={cfg}
+                />
+              );
+            }
+            if (mode === "extruded") {
+              return (
+                <VolumeMesh viewer={viewer} points={m.points} config={cfg} />
+              );
+            }
+            return (
+              <VolumeMesh viewer={viewer} points={m.points} config={cfg} />
+            );
+          })()}
+
+        {/* Result label (Clean View) */}
+        <Entity position={centerPos}>
+          <LabelGraphics
+            // Show volume only
+            text={`Volume: ${m.result}`}
+            font="bold 12pt sans-serif"
+            fillColor={config.labelColor}
+            showBackground
+            backgroundColor={Cesium.Color.BLACK.withAlpha(0.7)} // Dark background for readability
+            backgroundPadding={new Cesium.Cartesian2(7, 5)}
+            horizontalOrigin={Cesium.HorizontalOrigin.CENTER}
+            verticalOrigin={Cesium.VerticalOrigin.CENTER}
+            disableDepthTestDistance={Number.POSITIVE_INFINITY} // Always render on top of mesh
+            // pixelOffset={new Cesium.Cartesian2(0, 0)} // Center on Z
+          />
+        </Entity>
+
+        {/* Boundary anchor points */}
+        {m.points.map((p: Cesium.Cartesian3, idx: number) => (
+          <Entity key={`${m.id}-pt-${idx}`} position={p}>
+            <PointGraphics
+              pixelSize={6}
+              color={config.color}
+              outlineColor={Cesium.Color.WHITE}
+              disableDepthTestDistance={Number.POSITIVE_INFINITY}
+            />
+          </Entity>
+        ))}
+      </React.Fragment>
+    );
+  };
+
   // --- Main map ---
   return (
     <>
@@ -223,6 +327,8 @@ export const MeasurementHistory: React.FC = () => {
             return renderDistance(m);
           case "AREA":
             return renderArea(m);
+          case "VOLUME":
+            return renderVolume(m);
           default:
             return null;
         }
